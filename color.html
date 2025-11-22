@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>斯特鲁普训练</title>
+  <!-- 引入Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+  
+  <!-- 极简风格配置 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#000000',
+            secondary: '#666666',
+            accent: '#3b82f6',
+            success: '#10b981',
+            danger: '#ef4444',
+          },
+          fontFamily: {
+            mono: ['Inter', 'system-ui', 'monospace'],
+          },
+        },
+      }
+    }
+  </script>
+  
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .transition-simple {
+        transition: all 0.2s ease;
+      }
+      .text-balance {
+        text-wrap: balance;
+      }
+    }
+  </style>
+  
+  <style>
+    /* 核心动画 */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .animate-fade {
+      animation: fadeIn 0.3s ease-out forwards;
+    }
+    
+    /* 文字颜色类 */
+    .text-red { color: #ef4444; }
+    .text-green { color: #10b981; }
+    .text-blue { color: #3b82f6; }
+    .text-yellow { color: #f59e0b; }
+    
+    /* 按钮反馈 */
+    .btn-active {
+      transform: scale(0.98);
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body class="bg-white font-mono text-primary min-h-screen flex flex-col">
+  <!-- 顶部导航 -->
+  <header class="py-4 px-6 border-b border-gray-200 sticky top-0 bg-white z-10">
+    <div class="container mx-auto flex justify-between items-center">
+      <h1 class="text-xl font-bold">斯特鲁普训练</h1>
+      <nav class="flex space-x-6 text-sm">
+        <a href="#train" class="hover:text-accent transition-simple">训练</a>
+        <a href="#stats" class="hover:text-accent transition-simple">数据</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 主内容区 -->
+  <main class="flex-grow container mx-auto px-4 py-8 md:py-12">
+    <!-- 训练区域 -->
+    <section id="train" class="max-w-md mx-auto animate-fade">
+      <!-- 训练状态 -->
+      <div class="flex justify-between items-center mb-8">
+        <div id="status" class="text-sm font-medium">准备训练</div>
+        <div id="timer" class="text-xl font-bold">00:00</div>
+      </div>
+      
+      <!-- 核心训练区 -->
+      <div class="flex flex-col items-center justify-center py-16 border border-gray-200 rounded-lg mb-8">
+        <div id="stimulus" class="text-6xl md:text-7xl font-bold mb-12 transition-simple">准备</div>
+        
+        <div class="grid grid-cols-2 gap-4 w-full max-w-xs">
+          <button id="btn-match" class="py-3 px-4 border border-primary rounded-md hover:bg-gray-50 transition-simple flex items-center justify-center">
+            <span>一致</span>
+          </button>
+          <button id="btn-no-match" class="py-3 px-4 border border-primary rounded-md hover:bg-gray-50 transition-simple flex items-center justify-center">
+            <span>不一致</span>
+          </button>
+        </div>
+      </div>
+      
+      <!-- 训练控制 -->
+      <div class="flex flex-col sm:flex-row gap-4">
+        <select id="duration" class="flex-1 py-2 px-3 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-accent">
+          <option value="20">20秒</option>
+          <option value="40" selected>40秒</option>
+          <option value="60">60秒</option>
+        </select>
+        <button id="start-btn" class="flex-1 py-2 px-3 bg-primary text-white rounded-md hover:bg-gray-900 transition-simple">
+          开始
+        </button>
+      </div>
+    </section>
+    
+    <!-- 数据统计区域 -->
+    <section id="stats" class="max-w-md mx-auto mt-16 animate-fade">
+      <h2 class="text-lg font-bold mb-6 pb-2 border-b border-gray-200">训练数据</h2>
+      
+      <!-- 核心统计 -->
+      <div class="grid grid-cols-2 gap-4 mb-8">
+        <div class="p-4 border border-gray-200 rounded-lg text-center">
+          <p class="text-xs text-gray-500 mb-1">总训练次数</p>
+          <p id="total-sessions" class="text-2xl font-bold">0</p>
+        </div>
+        <div class="p-4 border border-gray-200 rounded-lg text-center">
+          <p class="text-xs text-gray-500 mb-1">平均正确率</p>
+          <p id="avg-accuracy" class="text-2xl font-bold">0%</p>
+        </div>
+      </div>
+      
+      <!-- 趋势图 -->
+      <div class="h-48 mb-8">
+        <canvas id="trend-chart"></canvas>
+      </div>
+      
+      <!-- 最近记录 -->
+      <div>
+        <h3 class="text-sm font-medium mb-3">最近记录</h3>
+        <div id="recent-records" class="space-y-3 max-h-48 overflow-y-auto">
+          <div class="text-center text-gray-400 py-6 text-sm">
+            暂无训练记录
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="py-6 px-6 border-t border-gray-200 text-center text-xs text-gray-500">
+    <p>斯特鲁普训练 © 2025 | 数据存储于本地</p>
+  </footer>
+
+  <!-- 核心逻辑 -->
+  <script>
+    // 全局状态
+    let isTraining = false;
+    let timerInterval;
+    let timeLeft = 40;
+    let initialTime = 40;
+    let trials = [];
+    let currentTrial = null;
+    
+    // 本地存储的训练历史
+    let trainingHistory = JSON.parse(localStorage.getItem('stroopLocalHistory')) || [];
+    
+    // 颜色配置（极简配色）
+    const colors = ['red', 'green', 'blue', 'yellow'];
+    const colorNames = {
+      red: '红色',
+      green: '绿色',
+      blue: '蓝色',
+      yellow: '黄色'
+    };
+    
+    // DOM元素
+    const startBtn = document.getElementById('start-btn');
+    const btnMatch = document.getElementById('btn-match');
+    const btnNoMatch = document.getElementById('btn-no-match');
+    const stimulusEl = document.getElementById('stimulus');
+    const timerEl = document.getElementById('timer');
+    const statusEl = document.getElementById('status');
+    const durationSelect = document.getElementById('duration');
+    const totalSessionsEl = document.getElementById('total-sessions');
+    const avgAccuracyEl = document.getElementById('avg-accuracy');
+    const recentRecordsEl = document.getElementById('recent-records');
+    
+    // 初始化图表
+    const chartCtx = document.getElementById('trend-chart').getContext('2d');
+    const trendChart = new Chart(chartCtx, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [{
+          label: '正确率(%)',
+          data: [],
+          borderColor: '#3b82f6',
+          backgroundColor: 'rgba(59, 130, 246, 0.1)',
+          tension: 0.4,
+          fill: true,
+          pointRadius: 2,
+          pointHoverRadius: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { enabled: false }
+        },
+        scales: {
+          x: { display: false },
+          y: {
+            beginAtZero: true,
+            max: 100,
+            grid: { drawBorder: false },
+            ticks: { display: false }
+          }
+        }
+      }
+    });
+    
+    // 初始化
+    document.addEventListener('DOMContentLoaded', () => {
+      // 事件监听
+      startBtn.addEventListener('click', toggleTraining);
+      durationSelect.addEventListener('change', updateDuration);
+      btnMatch.addEventListener('click', () => handleAnswer(true));
+      btnNoMatch.addEventListener('click', () => handleAnswer(false));
+      
+      // 更新UI
+      updateStats();
+      updateRecentRecords();
+      updateChart();
+      
+      // 键盘快捷键
+      document.addEventListener('keydown', (e) => {
+        if (isTraining) {
+          // 空格键=一致，回车键=不一致
+          if (e.code === 'Space') {
+            e.preventDefault();
+            handleAnswer(true);
+          } else if (e.code === 'Enter') {
+            e.preventDefault();
+            handleAnswer(false);
+          }
+        } else if (e.code === 'Enter') {
+          // 回车键开始训练
+          toggleTraining();
+        }
+      });
+    });
+    
+    // 更新训练时长
+    function updateDuration() {
+      initialTime = parseInt(durationSelect.value);
+      timeLeft = initialTime;
+      updateTimerDisplay();
+    }
+    
+    // 切换训练状态
+    function toggleTraining() {
+      if (isTraining) {
+        endTraining();
+      } else {
+        startTraining();
+      }
+    }
+    
+    // 开始训练
+    function startTraining() {
+      // 重置状态
+      isTraining = true;
+      trials = [];
+      timeLeft = initialTime;
+      
+      // 更新UI
+      startBtn.textContent = '结束';
+      statusEl.textContent = '训练中';
+      timerEl.classList.add('text-accent');
+      
+      // 生成第一个刺激
+      generateStimulus();
+      
+      // 启动计时器
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        updateTimerDisplay();
+        
+        if (timeLeft <= 0) {
+          endTraining();
+        }
+      }, 1000);
+    }
+    
+    // 结束训练
+    function endTraining() {
+      // 清除计时器
+      clearInterval(timerInterval);
+      isTraining = false;
+      
+      // 更新UI
+      startBtn.textContent = '开始';
+      statusEl.textContent = '训练结束';
+      timerEl.classList.remove('text-accent');
+      stimulusEl.textContent = '完成';
+      stimulusEl.className = 'text-6xl md:text-7xl font-bold mb-12 transition-simple';
+      
+      // 计算结果
+      if (trials.length > 0) {
+        const correctCount = trials.filter(t => t.correct).length;
+        const accuracy = Math.round((correctCount / trials.length) * 100);
+        const avgReaction = Math.round(
+          trials.reduce((sum, t) => sum + t.reactionTime, 0) / trials.length
+        );
+        
+        // 保存记录
+        const record = {
+          date: new Date().toISOString(),
+          duration: initialTime,
+          total: trials.length,
+          correct: correctCount,
+          accuracy: accuracy,
+          avgReaction: avgReaction
+        };
+        
+        trainingHistory.unshift(record);
+        localStorage.setItem('stroopLocalHistory', JSON.stringify(trainingHistory));
+        
+        // 更新统计
+        updateStats();
+        updateRecentRecords();
+        updateChart();
+      }
+    }
+    
+    // 生成刺激（文字-颜色组合）
+    function generateStimulus() {
+      // 随机选择文字内容和颜色
+      const textColor = colors[Math.floor(Math.random() * colors.length)];
+      const textContent = colorNames[colors[Math.floor(Math.random() * colors.length)]];
+      const isMatch = textColor === Object.keys(colorNames).find(key => colorNames[key] === textContent);
+      
+      // 更新DOM
+      stimulusEl.textContent = textContent;
+      stimulusEl.className = `text-6xl md:text-7xl font-bold mb-12 transition-simple text-${textColor}`;
+      
+      // 记录当前试次
+      currentTrial = {
+        isMatch: isMatch,
+        startTime: Date.now()
+      };
+    }
+    
+    // 处理用户答案
+    function handleAnswer(userSaysMatch) {
+      if (!isTraining || !currentTrial) return;
+      
+      // 按钮反馈
+      const btn = userSaysMatch ? btnMatch : btnNoMatch;
+      btn.classList.add('btn-active');
+      setTimeout(() => btn.classList.remove('btn-active'), 100);
+      
+      // 计算反应时间
+      const reactionTime = Date.now() - currentTrial.startTime;
+      const correct = userSaysMatch === currentTrial.isMatch;
+      
+      // 记录结果
+      trials.push({
+        isMatch: currentTrial.isMatch,
+        userAnswer: userSaysMatch,
+        correct: correct,
+        reactionTime: reactionTime
+      });
+      
+      // 生成下一个刺激
+      setTimeout(generateStimulus, 100);
+    }
+    
+    // 更新计时器显示
+    function updateTimerDisplay() {
+      const minutes = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+      const seconds = (timeLeft % 60).toString().padStart(2, '0');
+      timerEl.textContent = `${minutes}:${seconds}`;
+      
+      // 低电量提示
+      if (timeLeft <= 10) {
+        timerEl.classList.add('text-danger');
+      } else {
+        timerEl.classList.remove('text-danger');
+      }
+    }
+    
+    // 更新统计数据
+    function updateStats() {
+      const totalSessions = trainingHistory.length;
+      totalSessionsEl.textContent = totalSessions;
+      
+      if (totalSessions === 0) {
+        avgAccuracyEl.textContent = '0%';
+        return;
+      }
+      
+      // 计算平均正确率
+      const totalAccuracy = trainingHistory.reduce((sum, record) => sum + record.accuracy, 0);
+      const avgAccuracy = Math.round(totalAccuracy / totalSessions);
+      avgAccuracyEl.textContent = `${avgAccuracy}%`;
+    }
+    
+    // 更新最近记录
+    function updateRecentRecords() {
+      if (trainingHistory.length === 0) {
+        recentRecordsEl.innerHTML = `
+          <div class="text-center text-gray-400 py-6 text-sm">
+            暂无训练记录
+          </div>
+        `;
+        return;
+      }
+      
+      // 显示最近5条记录
+      recentRecordsEl.innerHTML = trainingHistory.slice(0, 5).map((record, index) => {
+        const date = new Date(record.date);
+        const formattedTime = `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
+        
+        return `
+          <div class="p-3 border border-gray-100 rounded-md bg-gray-50 text-sm">
+            <div class="flex justify-between mb-1">
+              <span>${formattedTime}</span>
+              <span class="font-medium ${record.accuracy >= 80 ? 'text-success' : record.accuracy >= 60 ? '' : 'text-danger'}">
+                ${record.accuracy}%
+              </span>
+            </div>
+            <div class="flex justify-between text-xs text-gray-500">
+              <span>${record.duration}秒</span>
+              <span>${record.correct}/${record.total}题</span>
+              <span>${record.avgReaction}ms</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    
+    // 更新图表
+    function updateChart() {
+      if (trainingHistory.length === 0) {
+        trendChart.data.labels = [];
+        trendChart.data.datasets[0].data = [];
+        trendChart.update();
+        return;
+      }
+      
+      // 取最近10条数据
+      const recentData = trainingHistory.slice(0, 10).reverse();
+      
+      trendChart.data.labels = recentData.map((_, i) => i + 1);
+      trendChart.data.datasets[0].data = recentData.map(record => record.accuracy);
+      
+      trendChart.update();
+    }
+  </script>
+</body>
+</html>

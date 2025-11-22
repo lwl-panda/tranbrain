@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>复古舒尔特表格 | 手机训练版</title>
+  <!-- 引入Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入Font Awesome -->
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  
+  <!-- 配置Tailwind自定义主题 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            vintage: {
+              paper: '#f8f2e6',
+              ink: '#2d2417',
+              accent: '#92400e',
+              light: '#e0d4c0',
+              dark: '#4a3c28'
+            }
+          },
+          fontFamily: {
+            typewriter: ['Courier Prime', 'Courier', 'monospace'],
+            serif: ['Georgia', 'Cambria', 'serif']
+          },
+          boxShadow: {
+            'vintage': '2px 2px 0px #4a3c28, 4px 4px 0px rgba(0,0,0,0.1)',
+            'vintage-sm': '1px 1px 0px #4a3c28, 2px 2px 0px rgba(0,0,0,0.1)'
+          }
+        }
+      }
+    }
+  </script>
+  
+  <!-- 自定义工具类 -->
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .text-shadow-sm {
+        text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+      }
+      .border-vintage {
+        border: 2px solid #4a3c28;
+        border-radius: 2px;
+      }
+      .paper-texture {
+        background-image: url('https://picsum.photos/id/3/1000/1000');
+        background-blend-mode: overlay;
+        background-size: cover;
+      }
+      .cell-press {
+        transform: translate(1px, 1px);
+        box-shadow: 1px 1px 0px #4a3c28 !important;
+      }
+    }
+  </style>
+  
+  <!-- 导入谷歌字体 -->
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body class="bg-vintage-paper paper-texture min-h-screen font-typewriter text-vintage-ink">
+  <!-- 页面容器 -->
+  <div class="container mx-auto px-4 py-6 max-w-md">
+    <!-- 标题区域 -->
+    <header class="text-center mb-6">
+      <h1 class="text-[clamp(1.8rem,5vw,2.2rem)] font-bold text-vintage-dark mb-2 tracking-tight text-shadow-sm">
+        舒尔特表格训练
+      </h1>
+      <p class="text-vintage-dark/80 text-sm">锻炼专注力 | 记录最快用时</p>
+    </header>
+    
+    <!-- 状态显示区域 -->
+    <div class="bg-vintage-light/50 border-vintage p-4 mb-6 shadow-vintage-sm">
+      <div class="flex justify-between items-center mb-3">
+        <span class="font-bold">当前用时:</span>
+        <span id="timer" class="text-lg font-bold">00:00.00</span>
+      </div>
+      <div class="flex justify-between items-center">
+        <span class="font-bold">最快记录:</span>
+        <span id="best-time" class="text-vintage-accent font-bold">--:--.--</span>
+      </div>
+    </div>
+    
+    <!-- 控制区域 -->
+    <div class="flex flex-col gap-4 mb-6">
+      <!-- 方格数选择 -->
+      <div class="flex flex-col gap-2">
+        <label class="font-bold text-sm">选择方格数:</label>
+        <div class="flex gap-2">
+          <button data-size="3" class="size-btn flex-1 py-2 border-vintage bg-vintage-light hover:bg-vintage-light/80 shadow-vintage-sm active:cell-press transition-all duration-150 font-bold">3x3</button>
+          <button data-size="4" class="size-btn flex-1 py-2 border-vintage bg-vintage-light hover:bg-vintage-light/80 shadow-vintage-sm active:cell-press transition-all duration-150 font-bold">4x4</button>
+          <button data-size="5" class="size-btn flex-1 py-2 border-vintage bg-vintage-light hover:bg-vintage-light/80 shadow-vintage-sm active:cell-press transition-all duration-150 font-bold">5x5</button>
+        </div>
+      </div>
+      
+      <!-- 重置按钮 -->
+      <button id="reset-btn" class="py-3 border-vintage bg-vintage-accent text-white hover:bg-vintage-accent/90 shadow-vintage active:cell-press transition-all duration-150 font-bold flex items-center justify-center gap-2">
+        <i class="fa fa-refresh"></i>
+        <span>重置表格</span>
+      </button>
+    </div>
+    
+    <!-- 表格容器 -->
+    <div class="relative mb-8">
+      <div id="table-container" class="aspect-square w-full max-w-md mx-auto grid gap-1.5 border-vintage p-1.5 bg-vintage-light/30 shadow-vintage"></div>
+    </div>
+    
+    <!-- 提示区域 -->
+    <div class="bg-vintage-light/30 border-vintage p-3 text-sm mb-6">
+      <p class="mb-1"><i class="fa fa-info-circle text-vintage-accent mr-1"></i> 按顺序点击数字 1, 2, 3...</p>
+      <p><i class="fa fa-trophy text-vintage-accent mr-1"></i> 完成后将记录您的最快用时</p>
+    </div>
+    
+    <!-- 页脚 -->
+    <footer class="text-center text-sm text-vintage-dark/60">
+      <p>复古舒尔特表格 &copy; 2024</p>
+    </footer>
+  </div>
+  
+  <!-- 完成提示弹窗 -->
+  <div id="complete-modal" class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 hidden">
+    <div class="bg-vintage-paper border-vintage p-6 max-w-xs w-11/12 shadow-vintage transform transition-all">
+      <h3 class="text-xl font-bold text-center mb-4 text-vintage-accent">完成训练!</h3>
+      <p class="text-center mb-2">您的用时:</p>
+      <p id="result-time" class="text-2xl font-bold text-center mb-4"></p>
+      <p id="best-time-notice" class="text-center mb-6 text-sm"></p>
+      <button id="close-modal" class="w-full py-2 border-vintage bg-vintage-accent text-white hover:bg-vintage-accent/90 shadow-vintage-sm active:cell-press transition-all duration-150 font-bold">
+        继续训练
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // 全局变量
+    let currentSize = 3; // 默认3x3
+    let currentNumber = 1;
+    let startTime = 0;
+    let timerInterval = null;
+    let bestTimes = {}; // 存储各尺寸的最佳时间
+    
+    // DOM元素
+    const tableContainer = document.getElementById('table-container');
+    const timerElement = document.getElementById('timer');
+    const bestTimeElement = document.getElementById('best-time');
+    const resetBtn = document.getElementById('reset-btn');
+    const sizeBtns = document.querySelectorAll('.size-btn');
+    const completeModal = document.getElementById('complete-modal');
+    const resultTimeElement = document.getElementById('result-time');
+    const bestTimeNoticeElement = document.getElementById('best-time-notice');
+    const closeModalBtn = document.getElementById('close-modal');
+    
+    // 初始化
+    document.addEventListener('DOMContentLoaded', () => {
+      // 从本地存储加载最佳时间
+      loadBestTimes();
+      // 初始化表格
+      createTable(currentSize);
+      // 更新最佳时间显示
+      updateBestTimeDisplay();
+      
+      // 事件监听
+      resetBtn.addEventListener('click', resetTable);
+      sizeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const size = parseInt(btn.dataset.size);
+          if (size !== currentSize) {
+            currentSize = size;
+            resetTable();
+            updateBestTimeDisplay();
+            
+            // 更新按钮样式
+            sizeBtns.forEach(b => b.classList.remove('bg-vintage-accent', 'text-white'));
+            btn.classList.add('bg-vintage-accent', 'text-white');
+          }
+        });
+      });
+      
+      closeModalBtn.addEventListener('click', () => {
+        completeModal.classList.add('hidden');
+        resetTable();
+      });
+      
+      // 默认选中3x3按钮
+      sizeBtns[0].classList.add('bg-vintage-accent', 'text-white');
+    });
+    
+    // 创建舒尔特表格
+    function createTable(size) {
+      // 清空容器
+      tableContainer.innerHTML = '';
+      // 设置网格列数
+      tableContainer.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+      
+      // 生成数字数组并洗牌
+      const numbers = Array.from({length: size * size}, (_, i) => i + 1);
+      shuffleArray(numbers);
+      
+      // 创建单元格
+      numbers.forEach(num => {
+        const cell = document.createElement('div');
+        cell.className = 'bg-vintage-light border-vintage flex items-center justify-center text-lg md:text-xl font-bold cursor-pointer shadow-vintage-sm hover:bg-vintage-light/80 active:cell-press transition-all duration-150';
+        cell.textContent = num;
+        cell.dataset.number = num;
+        
+        // 点击事件
+        cell.addEventListener('click', () => handleCellClick(num, cell));
+        
+        tableContainer.appendChild(cell);
+      });
+    }
+    
+    // 处理单元格点击
+    function handleCellClick(num, cell) {
+      // 不是当前需要点击的数字，直接返回
+      if (num !== currentNumber) return;
+      
+      // 第一次点击，开始计时
+      if (currentNumber === 1) {
+        startTime = Date.now();
+        startTimer();
+      }
+      
+      // 标记已点击的单元格
+      cell.classList.remove('bg-vintage-light', 'hover:bg-vintage-light/80');
+      cell.classList.add('bg-vintage-accent', 'text-white');
+      cell.style.pointerEvents = 'none';
+      
+      // 更新当前数字
+      currentNumber++;
+      
+      // 检查是否完成
+      const totalNumbers = currentSize * currentSize;
+      if (currentNumber > totalNumbers) {
+        finishGame();
+      }
+    }
+    
+    // 开始计时器
+    function startTimer() {
+      // 清除之前的计时器
+      if (timerInterval) clearInterval(timerInterval);
+      
+      timerInterval = setInterval(() => {
+        const elapsedTime = Date.now() - startTime;
+        timerElement.textContent = formatTime(elapsedTime);
+      }, 10);
+    }
+    
+    // 结束游戏
+    function finishGame() {
+      // 停止计时器
+      clearInterval(timerInterval);
+      
+      // 计算用时
+      const elapsedTime = Date.now() - startTime;
+      const formattedTime = formatTime(elapsedTime);
+      
+      // 检查是否是最佳时间
+      const key = `size${currentSize}`;
+      let isNewBest = false;
+      
+      if (!bestTimes[key] || elapsedTime < bestTimes[key]) {
+        bestTimes[key] = elapsedTime;
+        isNewBest = true;
+        // 保存到本地存储
+        saveBestTimes();
+      }
+      
+      // 更新弹窗内容
+      resultTimeElement.textContent = formattedTime;
+      if (isNewBest) {
+        bestTimeNoticeElement.textContent = `🎉 新纪录! 之前的最佳: ${bestTimes[key] ? formatTime(bestTimes[key]) : '--:--.--'}`;
+        bestTimeNoticeElement.classList.add('text-vintage-accent', 'font-bold');
+      } else {
+        bestTimeNoticeElement.textContent = `最佳记录: ${formatTime(bestTimes[key])}`;
+        bestTimeNoticeElement.classList.remove('text-vintage-accent', 'font-bold');
+      }
+      
+      // 显示弹窗
+      completeModal.classList.remove('hidden');
+      
+      // 更新最佳时间显示
+      updateBestTimeDisplay();
+    }
+    
+    // 重置表格
+    function resetTable() {
+      // 停止计时器
+      if (timerInterval) clearInterval(timerInterval);
+      
+      // 重置状态
+      currentNumber = 1;
+      timerElement.textContent = '00:00.00';
+      
+      // 重新创建表格
+      createTable(currentSize);
+    }
+    
+    // 格式化时间 (毫秒 -> mm:ss.ss)
+    function formatTime(ms) {
+      const minutes = Math.floor(ms / 60000);
+      const seconds = Math.floor((ms % 60000) / 1000);
+      const centiseconds = Math.floor((ms % 1000) / 10);
+      
+      return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${String(centiseconds).padStart(2, '0')}`;
+    }
+    
+    // 洗牌算法 (Fisher-Yates)
+    function shuffleArray(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+    
+    // 加载最佳时间
+    function loadBestTimes() {
+      const saved = localStorage.getItem('schulteBestTimes');
+      if (saved) {
+        bestTimes = JSON.parse(saved);
+      }
+    }
+    
+    // 保存最佳时间
+    function saveBestTimes() {
+      localStorage.setItem('schulteBestTimes', JSON.stringify(bestTimes));
+    }
+    
+    // 更新最佳时间显示
+    function updateBestTimeDisplay() {
+      const key = `size${currentSize}`;
+      if (bestTimes[key]) {
+        bestTimeElement.textContent = formatTime(bestTimes[key]);
+      } else {
+        bestTimeElement.textContent = '--:--.--';
+      }
+    }
+    
+    // 防止滚动穿透
+    completeModal.addEventListener('click', (e) => {
+      if (e.target === completeModal) {
+        completeModal.classList.add('hidden');
+        resetTable();
+      }
+    });
+  </script>
+</body>
+</html>
